@@ -1,3 +1,4 @@
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -149,6 +150,40 @@ def test_render_console_no_skip_banner_on_clean_run(assertical_extensions):
     output = _render(context)
 
     assert "SKIPPED" not in output
+
+
+@pytest.mark.parametrize(
+    ("run_config_delay", "server_config_delay", "expected_delay"),
+    [(1357, 2468, 1357), (None, 2468, 2468)],
+)
+def test_render_console_reports_effective_refetch_delay(
+    run_config_delay: int | None,
+    server_config_delay: int,
+    expected_delay: int,
+    assertical_extensions,
+) -> None:
+    """Reports the run override or server-config fallback in text and HTML."""
+    tree = CSIPAusResourceTree()
+    context = _make_context({"clienta": make_client_context("clienta", tree)})
+    context.server_config = replace(context.server_config, refetch_delay_ms=server_config_delay)
+    context.run_config = replace(context.run_config, refetch_delay_ms=run_config_delay)
+    console = Console(record=True, width=120, force_terminal=True)
+
+    render_console(
+        console,
+        context,
+        ResultsEvaluation(context, ExecutionResult(True)),
+        _make_output_manager(),
+    )
+
+    html_report = console.export_html(clear=False)
+    text_report = console.export_text()
+    refetch_delay_row = next(line for line in text_report.splitlines() if "refetch delay ms" in line)
+    assert str(expected_delay) in refetch_delay_row
+    assert str(expected_delay) in html_report
+    if run_config_delay is not None:
+        assert str(server_config_delay) not in text_report
+        assert str(server_config_delay) not in html_report
 
 
 @pytest.mark.asyncio
