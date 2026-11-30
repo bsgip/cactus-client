@@ -93,7 +93,12 @@ def render_console(  # noqa: C901
     server_table.add_row("notification uri", str(context.server_config.notification_uri))
     server_table.add_row("notification admin uri", str(context.server_config.notification_admin_uri))
     server_table.add_row("pen", str(context.server_config.pen))
-    server_table.add_row("refetch delay ms", str(context.server_config.refetch_delay_ms))
+    refetch_delay_ms = (
+        context.run_config.refetch_delay_ms
+        if context.run_config.refetch_delay_ms is not None
+        else context.server_config.refetch_delay_ms
+    )
+    server_table.add_row("refetch delay ms", str(refetch_delay_ms))
     panel_items.append(server_table)
 
     client_table = Table(title="Client(s)", title_justify="left", show_header=False, expand=True)
