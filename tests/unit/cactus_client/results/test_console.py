@@ -162,6 +162,7 @@ def test_render_console_reports_effective_refetch_delay(
     expected_delay: int,
     assertical_extensions,
 ) -> None:
+    """Reports the run override or server-config fallback in text and HTML."""
     tree = CSIPAusResourceTree()
     context = _make_context({"clienta": make_client_context("clienta", tree)})
     context.server_config = replace(context.server_config, refetch_delay_ms=server_config_delay)
